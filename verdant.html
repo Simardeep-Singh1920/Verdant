@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Verdant — AI Financial Co-Pilot</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --forest: #1A3A1F;
+      --forest-mid: #2B4B2E;
+      --sage: #8BAF7C;
+      --sage-light: #C8DDB8;
+      --sage-pale: #EBF4E2;
+      --cream: #F5F2EB;
+      --cream-dark: #EDE8DF;
+      --amber: #D4832A;
+      --amber-light: #F5E6C8;
+      --rose: #C1555A;
+      --rose-light: #FDE8E9;
+      --text: #1A2418;
+      --text-mid: #4A5E45;
+      --text-soft: #7A8F74;
+      --white: #FDFCF9;
+      --card: rgba(253,252,249,0.85);
+      --glass: rgba(255,255,255,0.6);
+      --shadow: 0 8px 32px rgba(26,58,31,0.08);
+      --shadow-lg: 0 20px 60px rgba(26,58,31,0.12);
+      --radius: 20px;
+      --radius-lg: 28px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--cream);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--sage-light); border-radius: 99px; }
+
+    /* ===== LAYOUT ===== */
+    .app-shell { display: flex; min-height: 100vh; }
+    
+    /* ===== SIDEBAR (DESKTOP) ===== */
+    .sidebar {
+      width: 240px; min-height: 100vh; background: var(--forest);
+      position: fixed; left: 0; top: 0; bottom: 0; z-index: 100;
+      display: flex; flex-direction: column; padding: 28px 0;
+      transition: transform 0.3s ease;
+    }
+    .sidebar-logo {
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 24px 28px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .logo-icon {
+      width: 38px; height: 38px; background: var(--sage);
+      border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .logo-text { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: #fff; letter-spacing: -0.5px; }
+    .logo-sub { font-size: 10px; color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: 1.5px; }
+    .sidebar-nav { flex: 1; padding: 20px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 14px; border-radius: 14px; cursor: pointer;
+      color: rgba(255,255,255,0.5); font-size: 14px; font-weight: 500;
+      transition: all 0.2s; border: none; background: none; width: 100%; text-align: left;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.85); }
+    .nav-item.active { background: var(--sage); color: var(--forest); font-weight: 600; }
+    .nav-item .nav-icon { width: 20px; text-align: center; font-size: 15px; }
+    .sidebar-bottom { padding: 16px 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .user-card {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; background: rgba(255,255,255,0.06); border-radius: 14px; cursor: pointer;
+    }
+    .user-avatar {
+      width: 34px; height: 34px; background: var(--sage-light);
+      border-radius: 10px; display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700; color: var(--forest);
+    }
+    .user-name { font-size: 13px; font-weight: 600; color: #fff; }
+    .user-coins { font-size: 11px; color: rgba(255,255,255,0.4); }
+
+    /* ===== MAIN CONTENT ===== */
+    .main-content {
+      margin-left: 240px; flex: 1; padding: 32px 32px 40px;
+      min-height: 100vh;
+    }
+
+    /* ===== TOP BAR ===== */
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 32px;
+    }
+    .topbar-title { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 700; color: var(--forest); }
+    .topbar-sub { font-size: 13px; color: var(--text-soft); margin-top: 2px; }
+    .topbar-actions { display: flex; gap: 12px; align-items: center; }
+    .badge-pill {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--white); border: 1px solid var(--cream-dark);
+      border-radius: 99px; padding: 7px 14px; font-size: 13px; font-weight: 600;
+      box-shadow: var(--shadow); cursor: pointer; transition: all 0.2s;
+    }
+    .badge-pill:hover { box-shadow: var(--shadow-lg); transform: translateY(-1px); }
+    .badge-pill .dot { width: 7px; height: 7px; border-radius: 50%; }
+
+    /* ===== CARDS ===== */
+    .card {
+      background: var(--card); backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.7);
+      border-radius: var(--radius-lg); padding: 24px;
+      box-shadow: var(--shadow); transition: all 0.25s;
+    }
+    .card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+    .card-label {
+      font-size: 11px; font-weight: 600; color: var(--text-soft);
+      text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 12px;
+      display: flex; align-items: center; gap: 6px;
+    }
+
+    /* ===== GRID ===== */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .grid-12 { display: grid; grid-template-columns: 1fr 320px; gap: 20px; }
+    .col-span-2 { grid-column: span 2; }
+    .section-gap { margin-bottom: 24px; }
+
+    /* ===== PULSE / HERO CARD ===== */
+    .pulse-card {
+      background: linear-gradient(135deg, var(--forest) 0%, var(--forest-mid) 100%);
+      border-radius: var(--radius-lg); padding: 28px; color: #fff;
+      position: relative; overflow: hidden; box-shadow: var(--shadow-lg);
+    }
+    .pulse-card::before {
+      content: ''; position: absolute; top: -40px; right: -40px;
+      width: 180px; height: 180px; background: var(--sage);
+      border-radius: 50%; opacity: 0.12;
+    }
+    .pulse-card::after {
+      content: ''; position: absolute; bottom: -60px; left: 40px;
+      width: 140px; height: 140px; background: var(--sage-light);
+      border-radius: 50%; opacity: 0.08;
+    }
+    .pulse-amount { font-family: 'Syne', sans-serif; font-size: 42px; font-weight: 800; letter-spacing: -2px; line-height: 1; }
+    .pulse-budget { font-size: 14px; color: rgba(255,255,255,0.55); margin-top: 4px; }
+    .progress-bar { height: 6px; background: rgba(255,255,255,0.15); border-radius: 99px; margin: 16px 0 8px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--sage); border-radius: 99px; transition: width 1s ease; position: relative; }
+    .progress-fill::after { content: ''; position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 10px; height: 10px; background: #fff; border-radius: 50%; }
+    .ai-nudge {
+      background: rgba(255,255,255,0.08); border-radius: 12px; padding: 10px 14px;
+      font-size: 13px; display: flex; align-items: center; gap: 8px; margin-top: 16px;
+    }
+    .ai-nudge .nudge-icon { font-size: 16px; }
+
+    /* ===== STAT CARDS ===== */
+    .stat-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 700; color: var(--forest); }
+    .stat-label { font-size: 12px; color: var(--text-soft); margin-top: 4px; }
+    .stat-change { font-size: 12px; margin-top: 8px; display: flex; align-items: center; gap: 4px; }
+    .up { color: var(--sage); } .down { color: var(--rose); }
+
+    /* ===== TRANSACTIONS ===== */
+    .tx-item {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 0; border-bottom: 1px solid rgba(0,0,0,0.05);
+      transition: all 0.2s; cursor: pointer;
+    }
+    .tx-item:last-child { border-bottom: none; }
+    .tx-item:hover { padding-left: 4px; }
+    .tx-emoji {
+      width: 44px; height: 44px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0; background: var(--sage-pale);
+    }
+    .tx-merchant { font-size: 14px; font-weight: 600; }
+    .tx-meta { font-size: 12px; color: var(--text-soft); margin-top: 2px; }
+    .tx-amount { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; margin-left: auto; }
+    .tx-amount.debit { color: var(--rose); }
+    .tx-tag {
+      font-size: 10px; font-weight: 600; padding: 3px 8px;
+      border-radius: 99px; margin-left: 8px; text-transform: uppercase; letter-spacing: 0.5px;
+      cursor: pointer;
+    }
+    .tag-food { background: #FEF3C7; color: #D97706; }
+    .tag-travel { background: #DBEAFE; color: #1D4ED8; }
+    .tag-health { background: #D1FAE5; color: #065F46; }
+    .tag-sub { background: #EDE9FE; color: #5B21B6; }
+    .tag-shop { background: #FCE7F3; color: #9D174D; }
+    .tag-other { background: var(--cream-dark); color: var(--text-soft); }
+    .tag-p2p { background: var(--amber-light); color: var(--amber); }
+    .tag-untagged {
+      background: none; border: 1px dashed var(--sage);
+      color: var(--sage); cursor: pointer;
+    }
+    .tag-untagged:hover { background: var(--sage-pale); }
+
+    /* ===== SUBSCRIPTIONS ===== */
+    .sub-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 0; border-bottom: 1px solid rgba(0,0,0,0.05);
+    }
+    .sub-item:last-child { border-bottom: none; }
+    .sub-logo {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: var(--sage-pale); display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .leak-badge {
+      background: var(--rose-light); color: var(--rose);
+      font-size: 10px; font-weight: 700; padding: 2px 8px;
+      border-radius: 99px; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .leak-meter { height: 4px; background: var(--cream-dark); border-radius: 99px; overflow: hidden; margin-top: 4px; width: 80px; }
+    .leak-fill { height: 100%; border-radius: 99px; }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 10px 20px; border-radius: 14px; font-size: 14px;
+      font-weight: 600; border: none; cursor: pointer; transition: all 0.2s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .btn-primary { background: var(--forest); color: #fff; }
+    .btn-primary:hover { background: var(--forest-mid); transform: translateY(-1px); box-shadow: 0 8px 20px rgba(26,58,31,0.3); }
+    .btn-secondary { background: var(--sage-pale); color: var(--forest); }
+    .btn-secondary:hover { background: var(--sage-light); }
+    .btn-danger { background: var(--rose-light); color: var(--rose); }
+    .btn-danger:hover { background: #fbd5d6; }
+    .btn-sm { padding: 6px 14px; font-size: 12px; border-radius: 10px; }
+    .btn-ghost { background: transparent; color: var(--text-mid); border: 1.5px solid var(--cream-dark); }
+    .btn-ghost:hover { background: var(--cream-dark); }
+    .btn-full { width: 100%; justify-content: center; }
+
+    /* ===== SCORE RING ===== */
+    .score-ring-wrap { position: relative; width: 90px; height: 90px; margin: 0 auto 10px; }
+    .score-ring-wrap svg { transform: rotate(-90deg); }
+    .score-num {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+      font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--forest);
+    }
+
+    /* ===== MODAL ===== */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+      backdrop-filter: blur(8px); z-index: 999;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px; animation: fadeIn 0.2s ease;
+    }
+    .modal {
+      background: var(--white); border-radius: var(--radius-lg);
+      width: 100%; max-width: 440px; padding: 28px;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.2);
+      animation: slideUp 0.3s ease;
+    }
+    .modal-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+    .modal-sub { font-size: 13px; color: var(--text-soft); margin-bottom: 20px; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    /* ===== FORM CONTROLS ===== */
+    .input-group { margin-bottom: 16px; }
+    .input-label { font-size: 12px; font-weight: 600; color: var(--text-mid); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: 0.8px; }
+    .input {
+      width: 100%; padding: 12px 16px; border-radius: 14px;
+      border: 1.5px solid var(--cream-dark); background: var(--cream);
+      font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text);
+      transition: all 0.2s; outline: none;
+    }
+    .input:focus { border-color: var(--sage); background: #fff; box-shadow: 0 0 0 3px rgba(139,175,124,0.15); }
+    .select {
+      width: 100%; padding: 12px 16px; border-radius: 14px;
+      border: 1.5px solid var(--cream-dark); background: var(--cream);
+      font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text);
+      appearance: none; outline: none; cursor: pointer;
+    }
+    .select:focus { border-color: var(--sage); }
+
+    /* ===== TOAST ===== */
+    #toast-container {
+      position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+      z-index: 9999; display: flex; flex-direction: column; gap: 8px; align-items: center;
+    }
+    .toast {
+      background: var(--forest); color: #fff; padding: 12px 20px;
+      border-radius: 14px; font-size: 13px; font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2); animation: toastIn 0.3s ease;
+      max-width: 320px; text-align: center; display: flex; align-items: center; gap: 8px;
+    }
+    @keyframes toastIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    /* ===== COIN BADGE ===== */
+    .coin-badge {
+      background: linear-gradient(135deg, #F0C060, #D4832A);
+      color: #fff; font-family: 'Syne', sans-serif;
+      border-radius: 99px; padding: 5px 12px; font-size: 13px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+
+    /* ===== CHIP TAGS ===== */
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .chip {
+      padding: 7px 16px; border-radius: 99px; font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: all 0.18s; border: 1.5px solid transparent;
+      background: var(--cream-dark); color: var(--text-mid);
+    }
+    .chip:hover { background: var(--sage-pale); border-color: var(--sage); color: var(--forest); }
+    .chip.selected { background: var(--forest); color: #fff; border-color: var(--forest); }
+
+    /* ===== NAV TABS (MOBILE BOTTOM) ===== */
+    .mobile-nav {
+      display: none; position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(253,252,249,0.95); backdrop-filter: blur(16px);
+      border-top: 1px solid var(--cream-dark); z-index: 200;
+      padding: 10px 0 env(safe-area-inset-bottom);
+    }
+    .mobile-nav-items { display: flex; justify-content: space-around; align-items: center; }
+    .mobile-nav-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 6px 16px; border: none; background: none; cursor: pointer;
+      font-size: 10px; color: var(--text-soft); font-family: 'DM Sans', sans-serif;
+      transition: color 0.2s;
+    }
+    .mobile-nav-btn.active { color: var(--forest); font-weight: 600; }
+    .mobile-nav-btn i { font-size: 18px; }
+    .mobile-nav-btn.active i { color: var(--forest); }
+
+    /* ===== PAGES ===== */
+    .page { display: none; animation: fadeIn 0.3s ease; }
+    .page.active { display: block; }
+
+    /* ===== HAMBURGER (MOBILE) ===== */
+    .hamburger {
+      display: none; width: 40px; height: 40px; border-radius: 12px;
+      background: var(--white); border: 1px solid var(--cream-dark);
+      align-items: center; justify-content: center; cursor: pointer;
+      font-size: 18px; color: var(--forest); box-shadow: var(--shadow);
+    }
+    .sidebar-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+      z-index: 99; backdrop-filter: blur(4px);
+    }
+
+    /* ===== VOICE BUTTON ===== */
+    .voice-fab {
+      position: fixed; bottom: 90px; right: 20px; width: 54px; height: 54px;
+      background: var(--forest); color: #fff; border-radius: 50%; border: none;
+      font-size: 20px; cursor: pointer; box-shadow: 0 8px 24px rgba(26,58,31,0.4);
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s; z-index: 100;
+    }
+    .voice-fab:hover { transform: scale(1.08); }
+    .voice-fab.listening { background: var(--rose); animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(193,85,90,0.4); } 50% { box-shadow: 0 0 0 18px rgba(193,85,90,0); } }
+
+    /* ===== CHART WRAPPER ===== */
+    .chart-wrap { position: relative; }
+
+    /* ===== FAMILY MEMBER ===== */
+    .family-member {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px; background: var(--sage-pale); border-radius: 14px; margin-bottom: 8px;
+    }
+    .member-avatar {
+      width: 40px; height: 40px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 700; background: var(--sage-light); color: var(--forest);
+    }
+
+    /* ===== BUDGET BARS ===== */
+    .budget-row { margin-bottom: 14px; }
+    .budget-row-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .budget-bar { height: 8px; background: var(--cream-dark); border-radius: 99px; overflow: hidden; }
+    .budget-fill { height: 100%; border-radius: 99px; transition: width 1.5s ease; }
+
+    /* ===== NOTIFICATION DOT ===== */
+    .notif-dot {
+      width: 8px; height: 8px; background: var(--rose); border-radius: 50%;
+      position: absolute; top: -2px; right: -2px;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 1024px) {
+      .grid-3 { grid-template-columns: repeat(2, 1fr); }
+      .grid-12 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay.open { display: block; }
+      .main-content { margin-left: 0; padding: 16px 16px 90px; }
+      .hamburger { display: flex; }
+      .mobile-nav { display: block; }
+      .grid-3 { grid-template-columns: 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .topbar { margin-bottom: 20px; }
+      .topbar-title { font-size: 22px; }
+      .voice-fab { bottom: 80px; }
+    }
+
+    /* ===== AUTH PAGE ===== */
+    .auth-wrap {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, var(--forest) 0%, var(--forest-mid) 60%, var(--sage-pale) 100%);
+    }
+    .auth-card {
+      background: var(--white); border-radius: 32px; padding: 40px;
+      width: 100%; max-width: 400px; box-shadow: 0 40px 80px rgba(0,0,0,0.2);
+    }
+    .auth-logo { text-align: center; margin-bottom: 28px; }
+    .auth-logo-icon {
+      width: 60px; height: 60px; background: var(--forest); border-radius: 20px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 10px; font-size: 28px;
+    }
+    .auth-title { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; text-align: center; margin-bottom: 4px; }
+    .auth-sub { font-size: 13px; color: var(--text-soft); text-align: center; margin-bottom: 28px; }
+    .tab-row { display: flex; background: var(--cream); border-radius: 14px; padding: 4px; margin-bottom: 24px; }
+    .tab-btn {
+      flex: 1; padding: 9px; border-radius: 10px; border: none;
+      font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s; background: none; color: var(--text-soft);
+    }
+    .tab-btn.active { background: var(--white); color: var(--forest); box-shadow: var(--shadow); }
+
+    /* ===== SECTION HEADER ===== */
+    .section-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px;
+    }
+    .section-title { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; }
+    
+    /* ===== INSIGHT CHIP ===== */
+    .insight-strip {
+      background: linear-gradient(135deg, var(--sage-pale), #fff);
+      border: 1px solid var(--sage-light); border-radius: var(--radius);
+      padding: 14px 18px; display: flex; align-items: flex-start; gap: 12px;
+      margin-bottom: 12px;
+    }
+    .insight-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+    .insight-text { font-size: 13px; color: var(--text-mid); line-height: 1.6; }
+    .insight-text strong { color: var(--forest); }
+
+    /* ===== COIN HISTORY ===== */
+    .coin-history-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid rgba(0,0,0,0.05);
+      font-size: 13px;
+    }
+    .coin-history-item:last-child { border-bottom: none; }
+    .coin-plus { color: var(--sage); font-weight: 700; }
+    .coin-minus { color: var(--rose); font-weight: 700; }
+
+    /* ===== EMPTY STATE ===== */
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--text-soft); }
+    .empty-state i { font-size: 40px; margin-bottom: 12px; display: block; opacity: 0.3; }
+
+    /* loading spinner */
+    .spinner {
+      width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="auth-logo-icon">🌿</div>
+        <div class="auth-title">Verdant</div>
+        <div class="auth-sub">Your AI Financial Co-Pilot</div>
+      </div>
+      <div class="tab-row">
+        <button class="tab-btn active" onclick="switchAuthTab('login')">Sign In</button>
+        <button class="tab-btn" onclick="switchAuthTab('register')">Register</button>
+      </div>
+      <!-- LOGIN -->
+      <div id="login-form">
+        <div class="input-group">
+          <label class="input-label">Phone Number</label>
+          <input class="input" type="tel" id="login-phone" placeholder="9999999999" value="9999999999">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Password</label>
+          <input class="input" type="password" id="login-password" placeholder="••••••••" value="demo123">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="handleLogin()" id="login-btn">
+          Sign In to Verdant
+        </button>
+        <p style="text-align:center;font-size:12px;color:var(--text-soft);margin-top:12px;">Demo: 9999999999 / demo123</p>
+      </div>
+      <!-- REGISTER -->
+      <div id="register-form" style="display:none">
+        <div class="input-group">
+          <label class="input-label">Full Name</label>
+          <input class="input" type="text" id="reg-name" placeholder="Arjun Sharma">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Phone Number</label>
+          <input class="input" type="tel" id="reg-phone" placeholder="9876543210">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Email (optional)</label>
+          <input class="input" type="email" id="reg-email" placeholder="arjun@email.com">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Password</label>
+          <input class="input" type="password" id="reg-password" placeholder="Min 6 characters">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="handleRegister()">Create Account</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app-screen" style="display:none">
+  <div class="app-shell">
+    <!-- Sidebar Overlay (mobile) -->
+    <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon">🌿</div>
+        <div>
+          <div class="logo-text">Verdant</div>
+          <div class="logo-sub">co-pilot</div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <button class="nav-item active" onclick="navigate('dashboard')" data-page="dashboard">
+          <span class="nav-icon"><i class="fas fa-chart-pie"></i></span> Dashboard
+        </button>
+        <button class="nav-item" onclick="navigate('transactions')" data-page="transactions">
+          <span class="nav-icon"><i class="fas fa-list-ul"></i></span> Transactions
+        </button>
+        <button class="nav-item" onclick="navigate('subscriptions')" data-page="subscriptions">
+          <span class="nav-icon"><i class="fas fa-repeat"></i></span> Subscriptions
+        </button>
+        <button class="nav-item" onclick="navigate('budget')" data-page="budget">
+          <span class="nav-icon"><i class="fas fa-bullseye"></i></span> Budget Goals
+        </button>
+        <button class="nav-item" onclick="navigate('coins')" data-page="coins">
+          <span class="nav-icon"><i class="fas fa-coins"></i></span> Coins & Rewards
+        </button>
+        <button class="nav-item" onclick="navigate('family')" data-page="family">
+          <span class="nav-icon"><i class="fas fa-users"></i></span> Family Finance
+        </button>
+        <button class="nav-item" onclick="navigate('bank')" data-page="bank">
+          <span class="nav-icon"><i class="fas fa-university"></i></span> Bank Accounts
+        </button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="user-card" onclick="navigate('profile')">
+          <div class="user-avatar" id="user-avatar-side">DU</div>
+          <div>
+            <div class="user-name" id="user-name-side">Demo User</div>
+            <div class="user-coins" id="user-coins-side">🪙 1,250 coins</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main-content">
+      <!-- TOP BAR -->
+      <div class="topbar">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="hamburger" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+          <div>
+            <div class="topbar-title" id="page-title">Dashboard</div>
+            <div class="topbar-sub" id="page-sub">Good morning! Here's your financial pulse.</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <div class="badge-pill" id="streak-badge"><span class="dot" style="background:#F97316"></span>🔥 <span id="streak-count">9</span> day streak</div>
+          <div class="badge-pill" onclick="openVoiceModal()"><i class="fas fa-microphone" style="color:var(--sage)"></i> Voice</div>
+          <div class="badge-pill" id="coins-badge">🪙 <span id="coins-topbar">1,250</span></div>
+        </div>
+      </div>
+
+      <!-- ===== DASHBOARD PAGE ===== -->
+      <div class="page active" id="page-dashboard">
+        <!-- PULSE HERO -->
+        <div class="pulse-card section-gap" id="pulse-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:2px;margin-bottom:8px">MONTHLY SPENDING</div>
+              <div class="pulse-amount">₹<span id="dash-spent">7,845</span></div>
+              <div class="pulse-budget">of ₹<span id="dash-budget">18,000</span> budget</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:12px;color:rgba(255,255,255,0.5)">Remaining</div>
+              <div style="font-family:'Syne',sans-serif;font-size:26px;font-weight:700;color:#fff">₹<span id="dash-remaining">10,155</span></div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-top:3px" id="dash-days">12 days left</div>
+            </div>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="dash-progress" style="width:43.6%"></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:rgba(255,255,255,0.4)">
+            <span>Daily avg: ₹<span id="dash-daily">653</span></span>
+            <span><span id="dash-pct">43.6</span>% used</span>
+          </div>
+          <div class="ai-nudge">
+            <span class="nudge-icon">🤖</span>
+            <span id="ai-nudge-text">🌿 You spent 8% less on dining out — great discipline this week!</span>
+          </div>
+        </div>
+
+        <!-- STATS ROW -->
+        <div class="grid-3 section-gap">
+          <div class="card">
+            <div class="card-label"><i class="fas fa-chart-line"></i> Clarity Score</div>
+            <div class="score-ring-wrap">
+              <svg width="90" height="90" viewBox="0 0 90 90">
+                <circle cx="45" cy="45" r="38" fill="none" stroke="#EBF4E2" stroke-width="8"/>
+                <circle cx="45" cy="45" r="38" fill="none" stroke="#2B4B2E" stroke-width="8"
+                  stroke-dasharray="238.76" stroke-dashoffset="43" stroke-linecap="round"/>
+              </svg>
+              <div class="score-num" id="clarity-score-val">814</div>
+            </div>
+            <div style="text-align:center;font-size:12px;color:var(--text-soft)">↑ 32 this week · Silver rank</div>
+          </div>
+          <div class="card">
+            <div class="card-label"><i class="fas fa-coins"></i> Coin Balance</div>
+            <div class="stat-value">🪙 <span id="stat-coins">1,250</span></div>
+            <div class="stat-label">Virtual reward coins</div>
+            <div class="stat-change up"><i class="fas fa-arrow-up"></i> +350 this week</div>
+            <button class="btn btn-secondary btn-sm" style="margin-top:10px" onclick="navigate('coins')">Redeem →</button>
+          </div>
+          <div class="card">
+            <div class="card-label"><i class="fas fa-fire-flame-curved"></i> Streak</div>
+            <div class="stat-value">🔥 <span id="stat-streak">9</span> days</div>
+            <div class="stat-label">Weekly review streak</div>
+            <div class="stat-change up"><i class="fas fa-trophy"></i> 3 days to bronze badge</div>
+            <button class="btn btn-secondary btn-sm" style="margin-top:10px" onclick="startWeeklyReview()">Review now →</button>
+          </div>
+        </div>
+
+        <!-- SPENDING CHART + INSIGHTS -->
+        <div class="grid-12 section-gap">
+          <div class="card">
+            <div class="section-header">
+              <div class="section-title">Spending by Category</div>
+              <button class="btn btn-ghost btn-sm" onclick="navigate('transactions')">View all</button>
+            </div>
+            <div class="chart-wrap" style="height:220px">
+              <canvas id="spending-chart"></canvas>
+            </div>
+          </div>
+          <div>
+            <div class="card" style="margin-bottom:16px">
+              <div class="section-title" style="margin-bottom:14px">AI Insights</div>
+              <div class="insight-strip">
+                <span class="insight-icon">🔔</span>
+                <div class="insight-text"><strong>Netflix</strong> unused for 28 days. Pausing saves <strong>₹649/mo</strong>.</div>
+              </div>
+              <div class="insight-strip">
+                <span class="insight-icon">📈</span>
+                <div class="insight-text">Dining out <strong>+22%</strong> vs last month. Set a cap?</div>
+              </div>
+              <div class="insight-strip">
+                <span class="insight-icon">💡</span>
+                <div class="insight-text">₹2,400 idle — move to savings to earn 5% interest.</div>
+              </div>
+            </div>
+            <div class="card" style="background:linear-gradient(135deg,var(--forest),var(--forest-mid));color:#fff">
+              <div style="font-size:11px;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px">Month-end Forecast</div>
+              <div style="font-family:'Syne',sans-serif;font-size:24px;font-weight:700">₹6,200</div>
+              <div style="font-size:12px;color:rgba(255,255,255,0.55);margin-top:3px">Projected balance</div>
+              <div style="margin-top:12px;font-size:12px;color:rgba(255,255,255,0.7)">📅 Based on daily burn of ₹653</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RECENT TRANSACTIONS -->
+        <div class="card section-gap">
+          <div class="section-header">
+            <div class="section-title">Recent Transactions</div>
+            <button class="btn btn-ghost btn-sm" onclick="navigate('transactions')">View all</button>
+          </div>
+          <div id="recent-tx-list"></div>
+        </div>
+
+        <!-- SUBSCRIPTION LEAKS -->
+        <div class="card section-gap">
+          <div class="section-header">
+            <div class="section-title">Subscription Radar</div>
+            <span class="leak-badge">1 leak detected</span>
+          </div>
+          <div id="dash-subs-list"></div>
+        </div>
+
+        <!-- AGENTIC SUGGESTION -->
+        <div style="background:linear-gradient(135deg,var(--forest),#1E4A25);border-radius:var(--radius-lg);padding:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:gap;gap:16px;margin-bottom:24px;box-shadow:var(--shadow-lg)">
+          <div style="color:#fff">
+            <div style="font-size:20px;margin-bottom:8px">🤖</div>
+            <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:#fff">Move idle ₹2,400 to savings</div>
+            <div style="font-size:13px;color:rgba(255,255,255,0.6);margin-top:3px">Earn 5% interest & avoid impulse spending</div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-ghost btn-sm" style="color:#fff;border-color:rgba(255,255,255,0.3)" onclick="toast('⏰ Scheduled for tonight 11pm!')">Schedule</button>
+            <button class="btn btn-sm" style="background:var(--sage);color:var(--forest)" onclick="toast('✅ ₹2,400 approved for auto-save! +100 coins'); addCoins(100)">Approve auto-save</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TRANSACTIONS PAGE ===== -->
+      <div class="page" id="page-transactions">
+        <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+          <input class="input" style="max-width:260px" type="text" placeholder="🔍 Search transactions..." id="tx-search" oninput="filterTransactions()">
+          <select class="select" style="max-width:160px" id="tx-filter-cat" onchange="filterTransactions()">
+            <option value="">All Categories</option>
+            <option>Food</option><option>Travel</option><option>Shopping</option>
+            <option>Health</option><option>Subscription</option><option>Groceries</option>
+            <option>Leisure</option><option>P2P</option><option>Other</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="openAddTxModal()"><i class="fas fa-plus"></i> Add Transaction</button>
+        </div>
+        <div class="card">
+          <div id="tx-full-list"></div>
+        </div>
+      </div>
+
+      <!-- ===== SUBSCRIPTIONS PAGE ===== -->
+      <div class="page" id="page-subscriptions">
+        <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" onclick="openAddSubModal()"><i class="fas fa-plus"></i> Add Subscription</button>
+          <div class="badge-pill" style="background:var(--rose-light);color:var(--rose);border-color:var(--rose-light)">
+            <i class="fas fa-exclamation-triangle"></i> Total leakage: ₹<span id="total-leak">649</span>/mo
+          </div>
+        </div>
+        <div class="grid-2 section-gap">
+          <div class="card">
+            <div class="section-title" style="margin-bottom:16px">Active Subscriptions</div>
+            <div id="subs-active-list"></div>
+          </div>
+          <div class="card">
+            <div class="section-title" style="margin-bottom:16px">Paused / Inactive</div>
+            <div id="subs-paused-list"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom:12px">💡 AI Subscription Analysis</div>
+          <div class="insight-strip"><span class="insight-icon">🎬</span><div class="insight-text"><strong>Netflix</strong> — 28 days unused. Pause to save <strong>₹649</strong> this month.</div></div>
+          <div class="insight-strip"><span class="insight-icon">📦</span><div class="insight-text"><strong>Amazon Prime</strong> — Last used 22 days ago. Consider pausing for <strong>₹299</strong> savings.</div></div>
+          <div class="insight-strip"><span class="insight-icon">✅</span><div class="insight-text"><strong>Spotify</strong> — Used 4× this week. Worth keeping!</div></div>
+        </div>
+      </div>
+
+      <!-- ===== BUDGET PAGE ===== -->
+      <div class="page" id="page-budget">
+        <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" onclick="openAddBudgetModal()"><i class="fas fa-plus"></i> Set Budget Goal</button>
+        </div>
+        <div class="grid-2 section-gap">
+          <div class="card">
+            <div class="section-title" style="margin-bottom:18px">May 2026 Budget</div>
+            <div id="budget-list"></div>
+          </div>
+          <div>
+            <div class="card" style="margin-bottom:16px">
+              <div class="card-label">Monthly Overview</div>
+              <div class="chart-wrap" style="height:200px"><canvas id="budget-chart"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-label">Cashflow Forecast</div>
+              <div id="forecast-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== COINS PAGE ===== -->
+      <div class="page" id="page-coins">
+        <div class="grid-2 section-gap">
+          <div class="pulse-card" style="background:linear-gradient(135deg,#B8860B,var(--amber))">
+            <div style="font-size:11px;color:rgba(255,255,255,0.6);text-transform:uppercase;letter-spacing:2px;margin-bottom:8px">COIN BALANCE</div>
+            <div style="font-family:'Syne',sans-serif;font-size:48px;font-weight:800;color:#fff">🪙 <span id="coins-big">1,250</span></div>
+            <div style="font-size:13px;color:rgba(255,255,255,0.6);margin-top:4px">1000 coins = ₹1 cashback value</div>
+            <div class="ai-nudge" style="margin-top:16px">
+              <span>🔥 Streak bonus: +50 coins/day for daily review</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-title" style="margin-bottom:14px">Redeem Coins</div>
+            <div class="input-group">
+              <label class="input-label">Coins to Redeem</label>
+              <input class="input" type="number" id="redeem-amount" placeholder="Min 100 coins" min="100">
+            </div>
+            <div class="input-group">
+              <label class="input-label">Reward Type</label>
+              <select class="select" id="redeem-type">
+                <option value="cashback">Cashback (₹)</option>
+                <option value="voucher">Amazon Voucher</option>
+                <option value="savings">Add to Savings</option>
+              </select>
+            </div>
+            <button class="btn btn-primary btn-full" onclick="redeemCoins()">Redeem Now</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom:14px">How to Earn Coins</div>
+          <div class="grid-3" style="gap:12px;margin-bottom:20px">
+            <div style="background:var(--sage-pale);border-radius:14px;padding:14px;text-align:center">
+              <div style="font-size:24px;margin-bottom:6px">🏷️</div>
+              <div style="font-weight:600;font-size:13px">Tag P2P</div>
+              <div style="font-size:11px;color:var(--text-soft);margin-top:3px">+100 coins</div>
+            </div>
+            <div style="background:var(--sage-pale);border-radius:14px;padding:14px;text-align:center">
+              <div style="font-size:24px;margin-bottom:6px">📅</div>
+              <div style="font-weight:600;font-size:13px">Weekly Review</div>
+              <div style="font-size:11px;color:var(--text-soft);margin-top:3px">+150 coins</div>
+            </div>
+            <div style="background:var(--sage-pale);border-radius:14px;padding:14px;text-align:center">
+              <div style="font-size:24px;margin-bottom:6px">⏸️</div>
+              <div style="font-weight:600;font-size:13px">Pause Leak</div>
+              <div style="font-size:11px;color:var(--text-soft);margin-top:3px">+250 coins</div>
+            </div>
+          </div>
+          <div class="section-title" style="margin-bottom:12px">Coin History</div>
+          <div id="coin-history-list"></div>
+        </div>
+      </div>
+
+      <!-- ===== FAMILY PAGE ===== -->
+      <div class="page" id="page-family">
+        <div class="grid-2 section-gap">
+          <div class="card">
+            <div class="section-title" style="margin-bottom:16px">Family Members</div>
+            <div id="family-members-list"></div>
+            <button class="btn btn-primary btn-sm" style="margin-top:16px" onclick="openAddFamilyModal()"><i class="fas fa-user-plus"></i> Link Member</button>
+          </div>
+          <div class="card">
+            <div class="section-title" style="margin-bottom:16px">Shared Goals</div>
+            <div style="background:var(--sage-pale);border-radius:16px;padding:18px;margin-bottom:12px">
+              <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+                <div><div style="font-weight:700">✈️ Goa Family Trip</div><div style="font-size:12px;color:var(--text-soft)">Target: June 2026</div></div>
+                <div style="text-align:right"><div style="font-weight:700;color:var(--forest)">₹12,500</div><div style="font-size:11px;color:var(--text-soft)">of ₹25,000</div></div>
+              </div>
+              <div class="budget-bar"><div class="budget-fill" style="width:50%;background:var(--sage)"></div></div>
+              <div style="font-size:11px;color:var(--text-soft);margin-top:6px">50% complete · 3 members contributing</div>
+            </div>
+            <button class="btn btn-secondary btn-sm btn-full" onclick="toast('🎯 Goal creation coming soon!')">+ Create Shared Goal</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom:14px">Family Activity Feed</div>
+          <div id="family-feed"></div>
+        </div>
+      </div>
+
+      <!-- ===== BANK PAGE ===== -->
+      <div class="page" id="page-bank">
+        <div class="grid-2 section-gap">
+          <div class="card">
+            <div class="section-title" style="margin-bottom:16px">Linked Accounts</div>
+            <div id="bank-accounts-list"></div>
+            <button class="btn btn-primary btn-sm" style="margin-top:16px" onclick="openLinkBankModal()"><i class="fas fa-link"></i> Link via RBI AA</button>
+          </div>
+          <div class="card">
+            <div class="section-title" style="margin-bottom:10px">🔐 Privacy & Consent</div>
+            <div class="insight-strip"><span class="insight-icon">🛡️</span><div class="insight-text">Your data is <strong>end-to-end encrypted</strong>. Only you control access.</div></div>
+            <div class="insight-strip"><span class="insight-icon">✅</span><div class="insight-text"><strong>RBI AA compliant</strong> — FIU/FIP framework. Revoke consent anytime.</div></div>
+            <div class="insight-strip"><span class="insight-icon">📱</span><div class="insight-text">Data never sold. No third-party ads. <strong>Privacy-first.</strong></div></div>
+            <button class="btn btn-danger btn-sm btn-full" style="margin-top:8px" onclick="toast('🔒 Consent management coming soon!')">Manage Consent</button>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- MOBILE NAV -->
+  <nav class="mobile-nav">
+    <div class="mobile-nav-items">
+      <button class="mobile-nav-btn active" onclick="navigate('dashboard')" data-page="dashboard"><i class="fas fa-chart-pie"></i>Home</button>
+      <button class="mobile-nav-btn" onclick="navigate('transactions')" data-page="transactions"><i class="fas fa-list-ul"></i>Txns</button>
+      <button class="mobile-nav-btn" onclick="navigate('subscriptions')" data-page="subscriptions"><i class="fas fa-repeat"></i>Subs</button>
+      <button class="mobile-nav-btn" onclick="navigate('budget')" data-page="budget"><i class="fas fa-bullseye"></i>Budget</button>
+      <button class="mobile-nav-btn" onclick="navigate('coins')" data-page="coins"><i class="fas fa-coins"></i>Coins</button>
+    </div>
+  </nav>
+
+  <!-- VOICE FAB -->
+  <button class="voice-fab" id="voice-fab" onclick="openVoiceModal()" title="Voice Assistant">
+    <i class="fas fa-microphone"></i>
+  </button>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<!-- MODALS -->
+<!-- P2P Tag Modal -->
+<div class="modal-overlay" id="p2p-modal" style="display:none" onclick="closep2pModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">🏷️ Tag P2P Payment</div>
+    <div class="modal-sub" id="p2p-modal-desc">UPI to Rahul Verma • ₹1,500 — what was this for?</div>
+    <div class="chip-row" id="p2p-chip-row">
+      <span class="chip" onclick="selectP2PTag(this,'food')">🍕 Food/Dining</span>
+      <span class="chip" onclick="selectP2PTag(this,'rent')">🏠 Rent/Bills</span>
+      <span class="chip" onclick="selectP2PTag(this,'travel')">✈️ Travel</span>
+      <span class="chip" onclick="selectP2PTag(this,'gift')">🎁 Gift</span>
+      <span class="chip" onclick="selectP2PTag(this,'split')">🤝 Bill Split</span>
+      <span class="chip" onclick="selectP2PTag(this,'family')">👨‍👩‍👧 Family</span>
+      <span class="chip" onclick="selectP2PTag(this,'loan')">💸 Loan/Return</span>
+      <span class="chip" onclick="selectP2PTag(this,'other')">❓ Other</span>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button class="btn btn-primary btn-full" onclick="confirmP2PTag()">Confirm Tag (+100 🪙)</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('p2p-modal').style.display='none'">Skip</button>
+    </div>
+  </div>
+</div>
+
+<!-- Weekly Review Modal -->
+<div class="modal-overlay" id="review-modal" style="display:none" onclick="closeReviewModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">📅 Weekly Review</div>
+    <div class="modal-sub" id="review-progress-text">Tag your transactions to boost clarity score</div>
+    <div id="review-tx-card" style="background:var(--cream);border-radius:16px;padding:16px;margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+        <div style="font-size:28px" id="review-tx-emoji">💳</div>
+        <div>
+          <div style="font-weight:700" id="review-tx-merchant">Merchant</div>
+          <div style="font-size:12px;color:var(--text-soft)" id="review-tx-meta">Amount • Date</div>
+        </div>
+      </div>
+    </div>
+    <div class="chip-row" id="review-chip-row">
+      <span class="chip" onclick="tagReviewTx('Food')">🍕 Food</span>
+      <span class="chip" onclick="tagReviewTx('Travel')">🚗 Travel</span>
+      <span class="chip" onclick="tagReviewTx('Shopping')">🛍️ Shopping</span>
+      <span class="chip" onclick="tagReviewTx('Health')">💊 Health</span>
+      <span class="chip" onclick="tagReviewTx('Subscription')">📺 Subscription</span>
+      <span class="chip" onclick="tagReviewTx('Leisure')">☕ Leisure</span>
+      <span class="chip" onclick="tagReviewTx('Groceries')">🥬 Groceries</span>
+      <span class="chip" onclick="tagReviewTx('Other')">💳 Other</span>
+    </div>
+  </div>
+</div>
+
+<!-- Add Transaction Modal -->
+<div class="modal-overlay" id="add-tx-modal" style="display:none" onclick="closeModal('add-tx-modal',event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">➕ Add Transaction</div>
+    <div class="modal-sub">Manually add a transaction to track</div>
+    <div class="input-group"><label class="input-label">Merchant / Description</label><input class="input" id="new-tx-merchant" placeholder="e.g. Swiggy, Amazon..."></div>
+    <div class="input-group"><label class="input-label">Amount (₹)</label><input class="input" type="number" id="new-tx-amount" placeholder="0.00"></div>
+    <div class="input-group"><label class="input-label">Date</label><input class="input" type="date" id="new-tx-date"></div>
+    <div class="input-group"><label class="input-label">Category</label>
+      <select class="select" id="new-tx-cat">
+        <option>Food</option><option>Travel</option><option>Shopping</option><option>Health</option>
+        <option>Subscription</option><option>Groceries</option><option>Leisure</option><option>P2P</option><option>Other</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary btn-full" onclick="addTransaction()">Add Transaction</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('add-tx-modal').style.display='none'">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Subscription Modal -->
+<div class="modal-overlay" id="add-sub-modal" style="display:none" onclick="closeModal('add-sub-modal',event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">➕ Add Subscription</div>
+    <div class="input-group"><label class="input-label">Service Name</label><input class="input" id="new-sub-name" placeholder="e.g. Netflix, Spotify..."></div>
+    <div class="input-group"><label class="input-label">Monthly Amount (₹)</label><input class="input" type="number" id="new-sub-amount" placeholder="0"></div>
+    <div class="input-group"><label class="input-label">Next Renewal Date</label><input class="input" type="date" id="new-sub-date"></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary btn-full" onclick="addSubscription()">Add Subscription</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('add-sub-modal').style.display='none'">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Budget Modal -->
+<div class="modal-overlay" id="add-budget-modal" style="display:none" onclick="closeModal('add-budget-modal',event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">🎯 Set Budget Goal</div>
+    <div class="input-group"><label class="input-label">Category</label>
+      <select class="select" id="new-budget-cat">
+        <option>Food</option><option>Travel</option><option>Shopping</option><option>Health</option>
+        <option>Entertainment</option><option>Groceries</option><option>Leisure</option><option>Other</option>
+      </select>
+    </div>
+    <div class="input-group"><label class="input-label">Monthly Budget (₹)</label><input class="input" type="number" id="new-budget-amount" placeholder="0"></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary btn-full" onclick="addBudget()">Set Budget</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('add-budget-modal').style.display='none'">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Link Bank Modal -->
+<div class="modal-overlay" id="link-bank-modal" style="display:none" onclick="closeModal('link-bank-modal',event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">🏦 Link Bank via RBI AA</div>
+    <div class="modal-sub">Secure, consent-based bank linking through RBI Account Aggregator framework</div>
+    <div class="input-group"><label class="input-label">Select Bank</label>
+      <select class="select" id="new-bank-name">
+        <option>SBI</option><option>HDFC Bank</option><option>ICICI Bank</option>
+        <option>Axis Bank</option><option>Kotak Mahindra</option><option>Yes Bank</option>
+        <option>Bank of Baroda</option><option>Punjab National Bank</option>
+      </select>
+    </div>
+    <div class="input-group"><label class="input-label">Account Number (last 4 digits)</label><input class="input" type="text" id="new-bank-acc" placeholder="e.g. 4521" maxlength="4"></div>
+    <div class="insight-strip" style="margin-bottom:16px"><span class="insight-icon">🔒</span><div class="insight-text">By proceeding, you consent to share your financial data securely via AA framework. Revoke anytime.</div></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary btn-full" onclick="linkBank()">Give Consent & Link</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('link-bank-modal').style.display='none'">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Family Modal -->
+<div class="modal-overlay" id="add-family-modal" style="display:none" onclick="closeModal('add-family-modal',event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">👨‍👩‍👧 Link Family Member</div>
+    <div class="input-group"><label class="input-label">Their Phone Number</label><input class="input" type="tel" id="new-family-phone" placeholder="9876543210"></div>
+    <div class="input-group"><label class="input-label">Relationship</label>
+      <select class="select" id="new-family-rel">
+        <option>Parent</option><option>Spouse/Partner</option><option>Child</option><option>Sibling</option><option>Other</option>
+      </select>
+    </div>
+    <div class="input-group"><label class="input-label">Permission Level</label>
+      <select class="select" id="new-family-perm">
+        <option value="view">View only</option><option value="tag">View & Tag</option><option value="full">Full access</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary btn-full" onclick="addFamilyMember()">Send Invite (+50 🪙)</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('add-family-modal').style.display='none'">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Voice Modal -->
+<div class="modal-overlay" id="voice-modal" style="display:none" onclick="closeModal('voice-modal',event)">
+  <div class="modal" style="text-align:center" onclick="event.stopPropagation()">
+    <div style="font-size:48px;margin-bottom:12px">🎙️</div>
+    <div class="modal-title">Voice Assistant</div>
+    <div class="modal-sub">Ask anything about your finances (English only)</div>
+    <input class="input" id="voice-input" placeholder='Try: "Show my spending" or "Savings update"' style="text-align:center;margin-bottom:12px" onkeydown="if(event.key==='Enter')processVoice()">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:16px">
+      <span class="chip" onclick="document.getElementById('voice-input').value=this.textContent">Show my spending</span>
+      <span class="chip" onclick="document.getElementById('voice-input').value=this.textContent">Savings update</span>
+      <span class="chip" onclick="document.getElementById('voice-input').value=this.textContent">List subscriptions</span>
+      <span class="chip" onclick="document.getElementById('voice-input').value=this.textContent">Budget status</span>
+    </div>
+    <div id="voice-response" style="background:var(--sage-pale);border-radius:14px;padding:14px;font-size:14px;min-height:50px;margin-bottom:14px;text-align:left;display:none"></div>
+    <button class="btn btn-primary btn-full" onclick="processVoice()"><i class="fas fa-paper-plane"></i> Ask Verdant</button>
+  </div>
+</div>
+
+<script>
+// ====== APP STATE ======
+let state = {
+  user: null,
+  coins: 1250,
+  streak: 9,
+  clarityScore: 814,
+  transactions: [
+    { id: 't1', merchant: 'Blue Tokai Coffee', raw: 'UPI-BLU-TOK-DEL', amount: 220, cat: 'Leisure', emoji: '☕', date: '2026-05-12', tagged: false, p2p: false },
+    { id: 't2', merchant: 'Sharma Ji Street Food', raw: 'PAYTMQR9873', amount: 85, cat: 'Food', emoji: '🌯', date: '2026-05-12', tagged: false, p2p: false },
+    { id: 't3', merchant: 'YouTube Music', raw: 'GOOGLE *YTMUSIC', amount: 139, cat: 'Subscription', emoji: '🎧', date: '2026-05-11', tagged: true, p2p: false },
+    { id: 't4', merchant: 'Rahul Verma (UPI)', raw: 'UPI-RAHUL-VERMA', amount: 1500, cat: 'P2P', emoji: '💸', date: '2026-05-10', tagged: false, p2p: true },
+    { id: 't5', merchant: 'Swiggy', raw: 'SWIGGY DEL', amount: 460, cat: 'Food', emoji: '🍛', date: '2026-05-09', tagged: true, p2p: false },
+    { id: 't6', merchant: 'Zepto', raw: 'ZEPTO MART', amount: 590, cat: 'Groceries', emoji: '🛒', date: '2026-05-08', tagged: true, p2p: false },
+    { id: 't7', merchant: 'Mom (UPI)', raw: 'UPI-MOM-PAYMENT', amount: 2000, cat: 'P2P', emoji: '👩', date: '2026-05-07', tagged: false, p2p: true },
+    { id: 't8', merchant: 'Cult.fit', raw: 'CULT FIT', amount: 1299, cat: 'Health', emoji: '🧘', date: '2026-05-06', tagged: true, p2p: false },
+    { id: 't9', merchant: 'Amazon', raw: 'AMAZON PURCHASE', amount: 899, cat: 'Shopping', emoji: '📦', date: '2026-05-05', tagged: true, p2p: false },
+    { id: 't10', merchant: 'Uber', raw: 'UBER RIDE', amount: 180, cat: 'Travel', emoji: '🚖', date: '2026-05-04', tagged: true, p2p: false },
+    { id: 't11', merchant: 'Blinkit', raw: 'BLINKIT ORDER', amount: 340, cat: 'Groceries', emoji: '⚡', date: '2026-05-03', tagged: true, p2p: false },
+    { id: 't12', merchant: 'PVR Cinemas', raw: 'PVR CINEMAS', amount: 473, cat: 'Leisure', emoji: '🎬', date: '2026-05-01', tagged: true, p2p: false },
+  ],
+  subscriptions: [
+    { id: 's1', name: 'YouTube Music', emoji: '🎧', amount: 139, renewal: '2026-06-01', lastUsed: '2026-05-10', active: true, leakScore: 0 },
+    { id: 's2', name: 'Amazon Prime', emoji: '📦', amount: 299, renewal: '2026-07-15', lastUsed: '2026-04-20', active: true, leakScore: 72 },
+    { id: 's3', name: 'Netflix', emoji: '🎬', amount: 649, renewal: '2026-05-20', lastUsed: '2026-04-14', active: true, leakScore: 90, leak: true },
+    { id: 's4', name: 'Spotify', emoji: '🎵', amount: 119, renewal: '2026-05-25', lastUsed: '2026-05-12', active: true, leakScore: 12 },
+  ],
+  budgets: [
+    { cat: 'Food', budget: 5000, spent: 3045, emoji: '🍕' },
+    { cat: 'Travel', budget: 3000, spent: 1780, emoji: '🚗' },
+    { cat: 'Shopping', budget: 4000, spent: 2899, emoji: '🛍️' },
+    { cat: 'Health', budget: 2000, spent: 1299, emoji: '💊' },
+    { cat: 'Subscriptions', budget: 1500, spent: 1206, emoji: '📺' },
+    { cat: 'Groceries', budget: 3500, spent: 930, emoji: '🥬' },
+  ],
+  coinHistory: [
+    { reason: 'P2P tagged: Trip to Goa', amount: 100, date: 'May 12' },
+    { reason: 'Bank account linked', amount: 200, date: 'May 10' },
+    { reason: 'Weekly review complete', amount: 150, date: 'May 7' },
+    { reason: 'Paused Netflix subscription', amount: 250, date: 'May 5' },
+    { reason: 'Voice command used', amount: 5, date: 'May 5' },
+    { reason: 'Transaction enriched', amount: 10, date: 'May 4' },
+    { reason: 'Coins redeemed for cashback', amount: -500, date: 'May 1' },
+  ],
+  bankAccounts: [
+    { id: 'b1', bank: 'SBI', masked: 'XXXX4521', active: true, linked: 'May 1, 2026' },
+    { id: 'b2', bank: 'HDFC Bank', masked: 'XXXX7834', active: true, linked: 'May 3, 2026' },
+  ],
+  familyMembers: [
+    { name: 'Mom', phone: '98765XXXXX', rel: 'Parent', perm: 'full', avatar: 'M' },
+    { name: 'Priya (Wife)', phone: '87654XXXXX', rel: 'Spouse', perm: 'full', avatar: 'P' },
+  ],
+  familyFeed: [
+    { who: 'Mom', action: 'tagged "Electricity Bill"', time: '2h ago', emoji: '⚡' },
+    { who: 'Priya', action: 'added ₹500 to Goa Trip goal', time: '5h ago', emoji: '✈️' },
+    { who: 'Mom', action: 'paused Hotstar subscription', time: 'Yesterday', emoji: '⏸️' },
+  ],
+  budget: 18000,
+  currentPage: 'dashboard',
+  p2pQueue: [],
+  reviewQueue: [],
+  p2pSelectedTag: null,
+  currentP2PTx: null,
+};
+
+// ====== AUTH ======
+function switchAuthTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='register')));
+  document.getElementById('login-form').style.display = tab==='login' ? 'block' : 'none';
+  document.getElementById('register-form').style.display = tab==='register' ? 'block' : 'none';
+}
+
+function handleLogin() {
+  const phone = document.getElementById('login-phone').value.trim();
+  const pass = document.getElementById('login-password').value;
+  if (!phone || !pass) { toast('⚠️ Please enter phone and password'); return; }
+  const btn = document.getElementById('login-btn');
+  btn.innerHTML = '<div class="spinner"></div> Signing in...';
+  btn.disabled = true;
+  setTimeout(() => {
+    state.user = { name: phone === '9999999999' ? 'Demo User' : 'User', phone, initials: phone === '9999999999' ? 'DU' : phone.slice(-2).toUpperCase() };
+    launchApp();
+  }, 1200);
+}
+
+function handleRegister() {
+  const name = document.getElementById('reg-name').value.trim();
+  const phone = document.getElementById('reg-phone').value.trim();
+  const pass = document.getElementById('reg-password').value;
+  if (!name || !phone || !pass) { toast('⚠️ Please fill all required fields'); return; }
+  if (pass.length < 6) { toast('⚠️ Password must be at least 6 characters'); return; }
+  if (!/^\d{10}$/.test(phone)) { toast('⚠️ Enter valid 10-digit phone number'); return; }
+  setTimeout(() => {
+    state.user = { name, phone, initials: name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2) };
+    state.coins = 500;
+    launchApp();
+    toast('🎉 Welcome to Verdant! +500 coins to start!');
+  }, 800);
+}
+
+function launchApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'block';
+  document.getElementById('user-avatar-side').textContent = state.user.initials;
+  document.getElementById('user-name-side').textContent = state.user.name;
+  updateCoinDisplay();
+  renderAll();
+  initCharts();
+  setTimeout(() => triggerP2PModal(), 1500);
+}
+
+// ====== NAVIGATION ======
+function navigate(page) {
+  state.currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll('.nav-item[data-page]').forEach(n => n.classList.toggle('active', n.dataset.page === page));
+  document.querySelectorAll('.mobile-nav-btn[data-page]').forEach(n => n.classList.toggle('active', n.dataset.page === page));
+  const titles = { dashboard:'Dashboard', transactions:'Transactions', subscriptions:'Subscriptions', budget:'Budget Goals', coins:'Coins & Rewards', family:'Family Finance', bank:'Bank Accounts' };
+  const subs = { dashboard:'Here\'s your financial pulse for May 2026.', transactions:'All your transactions in one place.', subscriptions:'Track and manage recurring payments.', budget:'Set and monitor your spending goals.', coins:'Earn and redeem your Verdant coins.', family:'Shared finance with your loved ones.', bank:'Linked bank accounts & consent.' };
+  document.getElementById('page-title').textContent = titles[page] || 'Verdant';
+  document.getElementById('page-sub').textContent = subs[page] || '';
+  if (page === 'transactions') renderTransactions(state.transactions);
+  if (page === 'subscriptions') renderSubscriptions();
+  if (page === 'budget') renderBudget();
+  if (page === 'coins') renderCoins();
+  if (page === 'family') renderFamily();
+  if (page === 'bank') renderBank();
+  closeSidebar();
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebar-overlay').classList.toggle('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('open');
+}
+
+// ====== RENDER FUNCTIONS ======
+function renderAll() {
+  updateDashboard();
+  renderRecentTx();
+  renderDashSubs();
+  renderTransactions(state.transactions);
+  renderSubscriptions();
+  renderBudget();
+  renderCoins();
+  renderFamily();
+  renderBank();
+}
+
+function updateDashboard() {
+  const spent = state.transactions.reduce((s,t) => s+t.amount, 0);
+  const remaining = state.budget - spent;
+  const pct = Math.min(100, (spent/state.budget)*100).toFixed(1);
+  document.getElementById('dash-spent').textContent = spent.toLocaleString('en-IN');
+  document.getElementById('dash-budget').textContent = state.budget.toLocaleString('en-IN');
+  document.getElementById('dash-remaining').textContent = Math.max(0,remaining).toLocaleString('en-IN');
+  document.getElementById('dash-progress').style.width = pct + '%';
+  document.getElementById('dash-pct').textContent = pct;
+  document.getElementById('dash-daily').textContent = Math.round(spent/12);
+  updateCoinDisplay();
+  document.getElementById('stat-streak').textContent = state.streak;
+  document.getElementById('clarity-score-val').textContent = state.clarityScore;
+}
+
+function tagColor(cat) {
+  const map = { Food:'tag-food', Travel:'tag-travel', Health:'tag-health', Subscription:'tag-sub', Shopping:'tag-shop', Leisure:'tag-food', Groceries:'tag-health', P2P:'tag-p2p' };
+  return map[cat] || 'tag-other';
+}
+
+function renderTxItem(tx, showTagBtn=true) {
+  const tagHTML = tx.tagged
+    ? `<span class="tx-tag ${tagColor(tx.cat)}">${tx.cat}</span>`
+    : showTagBtn ? `<span class="tx-tag tag-untagged" onclick="quickTag('${tx.id}')">+ Tag</span>` : '';
+  return `<div class="tx-item" onclick="quickTag('${tx.id}')">
+    <div class="tx-emoji">${tx.emoji}</div>
+    <div style="flex:1;min-width:0">
+      <div class="tx-merchant">${tx.merchant} ${tx.p2p ? '<span style="font-size:10px;color:var(--amber);font-weight:700">P2P</span>' : ''}</div>
+      <div class="tx-meta">${tx.date}${tagHTML}</div>
+    </div>
+    <div class="tx-amount debit">-₹${tx.amount.toLocaleString('en-IN')}</div>
+  </div>`;
+}
+
+function renderRecentTx() {
+  const el = document.getElementById('recent-tx-list');
+  if (!el) return;
+  el.innerHTML = state.transactions.slice(0,5).map(t => renderTxItem(t)).join('');
+}
+
+function renderDashSubs() {
+  const el = document.getElementById('dash-subs-list');
+  if (!el) return;
+  el.innerHTML = state.subscriptions.filter(s=>s.active).map(s => {
+    const leakColor = s.leakScore > 70 ? '#C1555A' : s.leakScore > 30 ? '#D4832A' : '#8BAF7C';
+    return `<div class="sub-item">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="sub-logo">${s.emoji}</div>
+        <div>
+          <div style="font-weight:600;font-size:14px">${s.name}</div>
+          <div style="font-size:11px;color:var(--text-soft)">Next: ${s.renewal}</div>
+          <div class="leak-meter"><div class="leak-fill" style="width:${s.leakScore}%;background:${leakColor}"></div></div>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-family:'Syne',sans-serif;font-weight:700">₹${s.amount}</div>
+        ${s.leak ? `<button class="btn btn-danger btn-sm" onclick="pauseSub('${s.id}',event)">Pause</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderTransactions(list) {
+  const el = document.getElementById('tx-full-list');
+  if (!el) return;
+  if (!list.length) { el.innerHTML = '<div class="empty-state"><i class="fas fa-receipt"></i>No transactions yet</div>'; return; }
+  el.innerHTML = list.map(t => renderTxItem(t, true)).join('');
+}
+
+function filterTransactions() {
+  const search = document.getElementById('tx-search')?.value.toLowerCase() || '';
+  const cat = document.getElementById('tx-filter-cat')?.value || '';
+  const filtered = state.transactions.filter(t =>
+    (!search || t.merchant.toLowerCase().includes(search) || t.raw.toLowerCase().includes(search)) &&
+    (!cat || t.cat === cat)
+  );
+  renderTransactions(filtered);
+}
+
+function renderSubscriptions() {
+  const activeEl = document.getElementById('subs-active-list');
+  const pausedEl = document.getElementById('subs-paused-list');
+  if (!activeEl) return;
+  const active = state.subscriptions.filter(s=>s.active);
+  const paused = state.subscriptions.filter(s=>!s.active);
+  activeEl.innerHTML = active.length ? active.map(s => subItemHTML(s)).join('') : '<div class="empty-state" style="padding:20px"><i class="fas fa-check-circle"></i>No active subscriptions</div>';
+  pausedEl.innerHTML = paused.length ? paused.map(s => subItemHTML(s, true)).join('') : '<div class="empty-state" style="padding:20px"><i class="fas fa-pause-circle"></i>No paused subscriptions</div>';
+  const totalLeak = state.subscriptions.filter(s=>s.leak&&s.active).reduce((a,s)=>a+s.amount,0);
+  const leakEl = document.getElementById('total-leak');
+  if (leakEl) leakEl.textContent = totalLeak;
+}
+
+function subItemHTML(s, paused=false) {
+  const leakColor = s.leakScore > 70 ? '#C1555A' : s.leakScore > 30 ? '#D4832A' : '#8BAF7C';
+  return `<div class="sub-item">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="sub-logo">${s.emoji}</div>
+      <div>
+        <div style="font-weight:600">${s.name}</div>
+        <div style="font-size:11px;color:var(--text-soft)">Renewal: ${s.renewal}</div>
+        ${!paused ? `<div class="leak-meter" style="width:100px"><div class="leak-fill" style="width:${s.leakScore}%;background:${leakColor}"></div></div>` : '<div style="font-size:11px;color:var(--sage)">⏸ Paused</div>'}
+      </div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-family:'Syne',sans-serif;font-weight:700">₹${s.amount}/mo</div>
+      ${!paused ? `<button class="btn btn-sm ${s.leak?'btn-danger':'btn-ghost'}" onclick="pauseSub('${s.id}',event)" style="margin-top:4px">${s.leak?'⏸ Pause':'Pause'}</button>` :
+      `<button class="btn btn-sm btn-secondary" onclick="resumeSub('${s.id}',event)" style="margin-top:4px">▶ Resume</button>`}
+    </div>
+  </div>`;
+}
+
+function renderBudget() {
+  const el = document.getElementById('budget-list');
+  if (!el) return;
+  el.innerHTML = state.budgets.map(b => {
+    const pct = Math.min(100, (b.spent/b.budget)*100);
+    const color = pct > 85 ? 'var(--rose)' : pct > 65 ? 'var(--amber)' : 'var(--sage)';
+    return `<div class="budget-row">
+      <div class="budget-row-top">
+        <div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px"><span>${b.emoji}</span>${b.cat}</div>
+        <div style="font-size:13px"><span style="font-weight:700;color:var(--forest)">₹${b.spent.toLocaleString('en-IN')}</span><span style="color:var(--text-soft)"> / ₹${b.budget.toLocaleString('en-IN')}</span></div>
+      </div>
+      <div class="budget-bar"><div class="budget-fill" style="width:${pct}%;background:${color}"></div></div>
+      <div style="font-size:11px;color:var(--text-soft);margin-top:4px">${pct.toFixed(0)}% used · ₹${(b.budget-b.spent).toLocaleString('en-IN')} left</div>
+    </div>`;
+  }).join('');
+  const forecastEl = document.getElementById('forecast-list');
+  if (forecastEl) {
+    const upcoming = state.subscriptions.filter(s=>s.active).slice(0,3);
+    forecastEl.innerHTML = upcoming.map(s => `
+      <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(0,0,0,0.05);font-size:13px">
+        <span>${s.emoji} ${s.name}</span><span style="font-weight:600;color:var(--rose)">₹${s.amount} due ${s.renewal}</span>
+      </div>`).join('');
+  }
+}
+
+function renderCoins() {
+  document.getElementById('coins-big').textContent = state.coins.toLocaleString('en-IN');
+  const el = document.getElementById('coin-history-list');
+  if (!el) return;
+  el.innerHTML = state.coinHistory.map(c => `
+    <div class="coin-history-item">
+      <span>${c.reason}</span>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:11px;color:var(--text-soft)">${c.date}</span>
+        <span class="${c.amount > 0 ? 'coin-plus' : 'coin-minus'}">${c.amount > 0 ? '+' : ''}${c.amount} 🪙</span>
+      </div>
+    </div>`).join('');
+}
+
+function renderFamily() {
+  const el = document.getElementById('family-members-list');
+  if (!el) return;
+  el.innerHTML = state.familyMembers.map(m => `
+    <div class="family-member">
+      <div class="member-avatar">${m.avatar}</div>
+      <div style="flex:1">
+        <div style="font-weight:600">${m.name}</div>
+        <div style="font-size:12px;color:var(--text-soft)">${m.phone} · ${m.rel} · ${m.perm}</div>
+      </div>
+      <button class="btn btn-ghost btn-sm">View</button>
+    </div>`).join('');
+  const feed = document.getElementById('family-feed');
+  if (feed) {
+    feed.innerHTML = state.familyFeed.map(f => `
+      <div style="display:flex;align-items:center;gap:12px;padding:12px;background:var(--cream);border-radius:14px;margin-bottom:8px">
+        <span style="font-size:22px">${f.emoji}</span>
+        <div style="flex:1"><strong>${f.who}</strong> ${f.action}</div>
+        <span style="font-size:11px;color:var(--text-soft)">${f.time}</span>
+      </div>`).join('');
+  }
+}
+
+function renderBank() {
+  const el = document.getElementById('bank-accounts-list');
+  if (!el) return;
+  el.innerHTML = state.bankAccounts.map(b => `
+    <div class="family-member" style="margin-bottom:8px">
+      <div class="member-avatar" style="background:var(--forest);color:#fff">🏦</div>
+      <div style="flex:1">
+        <div style="font-weight:600">${b.bank}</div>
+        <div style="font-size:12px;color:var(--text-soft)">${b.masked} · Linked ${b.linked}</div>
+      </div>
+      <span style="font-size:11px;font-weight:600;color:var(--sage)">✓ Active</span>
+    </div>`).join('');
+}
+
+// ====== COIN HELPERS ======
+function addCoins(n, reason='') {
+  state.coins += n;
+  if (reason) state.coinHistory.unshift({ reason, amount: n, date: 'Today' });
+  updateCoinDisplay();
+}
+
+function updateCoinDisplay() {
+  const c = state.coins.toLocaleString('en-IN');
+  ['coins-topbar','stat-coins','coins-big'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent=c; });
+  document.getElementById('user-coins-side').textContent = `🪙 ${c} coins`;
+  document.getElementById('streak-count').textContent = state.streak;
+}
+
+// ====== ACTIONS ======
+function pauseSub(id, e) {
+  if (e) e.stopPropagation();
+  const sub = state.subscriptions.find(s=>s.id===id);
+  if (!sub) return;
+  sub.active = false; sub.leak = false;
+  addCoins(250, `Paused ${sub.name}`);
+  toast(`⏸ ${sub.name} paused! +250 🪙 saved ₹${sub.amount}/mo`);
+  renderSubscriptions(); renderDashSubs();
+}
+
+function resumeSub(id, e) {
+  if (e) e.stopPropagation();
+  const sub = state.subscriptions.find(s=>s.id===id);
+  if (!sub) return;
+  sub.active = true;
+  toast(`▶ ${sub.name} resumed!`);
+  renderSubscriptions();
+}
+
+function quickTag(txId) {
+  const tx = state.transactions.find(t=>t.id===txId);
+  if (!tx || tx.tagged) return;
+  if (tx.p2p) { openP2PModal(tx); return; }
+  tx.tagged = true;
+  addCoins(80, `Tagged: ${tx.merchant}`);
+  state.clarityScore = Math.min(1000, state.clarityScore + 8);
+  document.getElementById('clarity-score-val').textContent = state.clarityScore;
+  toast(`✅ Tagged! +80 🪙`);
+  renderRecentTx(); filterTransactions();
+}
+
+function openAddTxModal() {
+  const d = document.getElementById('new-tx-date');
+  if (d) d.value = new Date().toISOString().slice(0,10);
+  document.getElementById('add-tx-modal').style.display = 'flex';
+}
+
+function addTransaction() {
+  const merchant = document.getElementById('new-tx-merchant').value.trim();
+  const amount = parseFloat(document.getElementById('new-tx-amount').value);
+  const date = document.getElementById('new-tx-date').value;
+  const cat = document.getElementById('new-tx-cat').value;
+  if (!merchant || !amount || !date) { toast('⚠️ Please fill all fields'); return; }
+  const emojiMap = { Food:'🍕', Travel:'🚗', Shopping:'🛍️', Health:'💊', Subscription:'📺', Groceries:'🥬', Leisure:'☕', P2P:'💸', Other:'💳' };
+  state.transactions.unshift({ id:'t'+Date.now(), merchant, raw:merchant.toUpperCase(), amount, cat, emoji: emojiMap[cat]||'💳', date, tagged: true, p2p: cat==='P2P' });
+  addCoins(10, 'Transaction added');
+  document.getElementById('add-tx-modal').style.display = 'none';
+  toast(`✅ Transaction added! +10 🪙`);
+  renderRecentTx(); filterTransactions(); updateDashboard();
+}
+
+function addSubscription() {
+  const name = document.getElementById('new-sub-name').value.trim();
+  const amount = parseFloat(document.getElementById('new-sub-amount').value);
+  const renewal = document.getElementById('new-sub-date').value;
+  if (!name || !amount || !renewal) { toast('⚠️ Please fill all fields'); return; }
+  state.subscriptions.push({ id:'sub'+Date.now(), name, emoji:'📱', amount, renewal, lastUsed: new Date().toISOString().slice(0,10), active: true, leakScore: 0 });
+  document.getElementById('add-sub-modal').style.display = 'none';
+  toast(`✅ ${name} added to subscriptions!`);
+  renderSubscriptions(); renderDashSubs();
+}
+
+function addBudget() {
+  const cat = document.getElementById('new-budget-cat').value;
+  const budget = parseFloat(document.getElementById('new-budget-amount').value);
+  if (!budget) { toast('⚠️ Enter a budget amount'); return; }
+  const existing = state.budgets.find(b=>b.cat===cat);
+  if (existing) existing.budget = budget;
+  else state.budgets.push({ cat, budget, spent: 0, emoji: '🎯' });
+  document.getElementById('add-budget-modal').style.display = 'none';
+  toast(`✅ Budget of ₹${budget} set for ${cat}`);
+  renderBudget(); updateBudgetChart();
+}
+
+function openLinkBankModal() { document.getElementById('link-bank-modal').style.display = 'flex'; }
+function openAddSubModal() { document.getElementById('new-sub-date').value = ''; document.getElementById('add-sub-modal').style.display = 'flex'; }
+function openAddBudgetModal() { document.getElementById('add-budget-modal').style.display = 'flex'; }
+function openAddFamilyModal() { document.getElementById('add-family-modal').style.display = 'flex'; }
+
+function linkBank() {
+  const bank = document.getElementById('new-bank-name').value;
+  const acc = document.getElementById('new-bank-acc').value;
+  if (!acc || acc.length !== 4) { toast('⚠️ Enter last 4 digits of account number'); return; }
+  state.bankAccounts.push({ id:'b'+Date.now(), bank, masked:'XXXX'+acc, active:true, linked:'Today' });
+  addCoins(200, `Linked ${bank} account`);
+  document.getElementById('link-bank-modal').style.display = 'none';
+  toast(`🏦 ${bank} linked! +200 🪙`);
+  renderBank();
+}
+
+function addFamilyMember() {
+  const phone = document.getElementById('new-family-phone').value.trim();
+  const rel = document.getElementById('new-family-rel').value;
+  const perm = document.getElementById('new-family-perm').value;
+  if (!phone || phone.length < 10) { toast('⚠️ Enter valid phone number'); return; }
+  state.familyMembers.push({ name: phone, phone: phone.slice(0,5)+'XXXXX', rel, perm, avatar: phone.slice(-2) });
+  addCoins(50, 'Linked family member');
+  document.getElementById('add-family-modal').style.display = 'none';
+  toast(`👨‍👩‍👧 Invite sent! +50 🪙`);
+  renderFamily();
+}
+
+function redeemCoins() {
+  const n = parseInt(document.getElementById('redeem-amount').value);
+  const type = document.getElementById('redeem-type').value;
+  if (!n || n < 100) { toast('⚠️ Minimum 100 coins to redeem'); return; }
+  if (n > state.coins) { toast(`⚠️ Insufficient coins. You have ${state.coins}.`); return; }
+  state.coins -= n;
+  state.coinHistory.unshift({ reason: `Redeemed ${n} coins for ${type}`, amount: -n, date: 'Today' });
+  const value = (n/1000).toFixed(2);
+  updateCoinDisplay();
+  toast(`✅ Redeemed ${n} coins for ₹${value} ${type}!`);
+  document.getElementById('redeem-amount').value = '';
+  renderCoins();
+}
+
+// ====== P2P MODAL ======
+let currentP2PTx = null;
+function triggerP2PModal() {
+  const p2p = state.transactions.find(t=>t.p2p&&!t.tagged);
+  if (p2p) openP2PModal(p2p);
+}
+function openP2PModal(tx) {
+  currentP2PTx = tx;
+  document.getElementById('p2p-modal-desc').textContent = `${tx.merchant} • ₹${tx.amount.toLocaleString('en-IN')} — what was this for?`;
+  document.querySelectorAll('#p2p-chip-row .chip').forEach(c => c.classList.remove('selected'));
+  state.p2pSelectedTag = null;
+  document.getElementById('p2p-modal').style.display = 'flex';
+}
+function selectP2PTag(el, tag) {
+  document.querySelectorAll('#p2p-chip-row .chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  state.p2pSelectedTag = tag;
+}
+function confirmP2PTag() {
+  if (!state.p2pSelectedTag) { toast('⚠️ Please select a category'); return; }
+  if (currentP2PTx) {
+    currentP2PTx.tagged = true;
+    currentP2PTx.cat = state.p2pSelectedTag;
+  }
+  document.getElementById('p2p-modal').style.display = 'none';
+  addCoins(100, `P2P tagged: ${currentP2PTx?.merchant}`);
+  state.clarityScore = Math.min(1000, state.clarityScore + 15);
+  toast(`🏷️ Tagged as ${state.p2pSelectedTag}! +100 🪙`);
+  renderRecentTx(); filterTransactions(); updateDashboard();
+  setTimeout(() => triggerP2PModal(), 500);
+}
+function closep2pModal(e) { if(e.target===e.currentTarget) document.getElementById('p2p-modal').style.display='none'; }
+
+// ====== WEEKLY REVIEW ======
+let reviewIndex = 0;
+function startWeeklyReview() {
+  state.reviewQueue = state.transactions.filter(t=>!t.tagged);
+  reviewIndex = 0;
+  if (!state.reviewQueue.length) { toast('🎉 All tagged! Great financial hygiene!'); addCoins(50,'All transactions already tagged'); return; }
+  showReviewCard();
+  document.getElementById('review-modal').style.display = 'flex';
+}
+function showReviewCard() {
+  if (reviewIndex >= state.reviewQueue.length) {
+    document.getElementById('review-modal').style.display = 'none';
+    state.streak++;
+    addCoins(150, 'Weekly review complete');
+    state.clarityScore = Math.min(1000, state.clarityScore + 30);
+    document.getElementById('stat-streak').textContent = state.streak;
+    document.getElementById('clarity-score-val').textContent = state.clarityScore;
+    updateCoinDisplay();
+    toast(`🎉 Review complete! +150 🪙 +1 streak day! Score: ${state.clarityScore}`);
+    return;
+  }
+  const tx = state.reviewQueue[reviewIndex];
+  document.getElementById('review-progress-text').textContent = `${reviewIndex+1} of ${state.reviewQueue.length} — +80 coins each`;
+  document.getElementById('review-tx-emoji').textContent = tx.emoji;
+  document.getElementById('review-tx-merchant').textContent = tx.merchant;
+  document.getElementById('review-tx-meta').textContent = `₹${tx.amount} • ${tx.date}`;
+}
+function tagReviewTx(cat) {
+  const tx = state.reviewQueue[reviewIndex];
+  tx.tagged = true; tx.cat = cat;
+  addCoins(80, `Tagged: ${tx.merchant}`);
+  state.clarityScore = Math.min(1000, state.clarityScore + 8);
+  reviewIndex++;
+  showReviewCard();
+}
+function closeReviewModal(e) { if(e.target===e.currentTarget) document.getElementById('review-modal').style.display='none'; }
+
+// ====== VOICE ASSISTANT ======
+function openVoiceModal() {
+  document.getElementById('voice-response').style.display = 'none';
+  document.getElementById('voice-input').value = '';
+  document.getElementById('voice-modal').style.display = 'flex';
+  setTimeout(() => document.getElementById('voice-input').focus(), 100);
+}
+function processVoice() {
+  const cmd = document.getElementById('voice-input').value.trim();
+  if (!cmd) return;
+  const lower = cmd.toLowerCase();
+  let response = '';
+  const spent = state.transactions.reduce((s,t)=>s+t.amount,0);
+  const remaining = state.budget - spent;
+  if (lower.includes('spent') || lower.includes('spending') || lower.includes('expense')) {
+    response = `💳 Your total spending this month is ₹${spent.toLocaleString('en-IN')} out of ₹${state.budget.toLocaleString('en-IN')} budget. Daily average: ₹${Math.round(spent/12)}.`;
+  } else if (lower.includes('sav') || lower.includes('invest')) {
+    response = `💰 You've saved approx ₹${Math.max(0,remaining).toLocaleString('en-IN')} this month. Keep maintaining your budget discipline!`;
+  } else if (lower.includes('sub') || lower.includes('bill') || lower.includes('recurring')) {
+    const active = state.subscriptions.filter(s=>s.active);
+    const total = active.reduce((s,a)=>s+a.amount,0);
+    response = `📺 You have ${active.length} active subscriptions totalling ₹${total}/month. ${active.map(s=>`${s.name} (₹${s.amount})`).join(', ')}.`;
+  } else if (lower.includes('budget') || lower.includes('remain') || lower.includes('left')) {
+    response = `🎯 Budget status: ₹${spent.toLocaleString('en-IN')} used, ₹${Math.max(0,remaining).toLocaleString('en-IN')} remaining. You're at ${((spent/state.budget)*100).toFixed(0)}% of budget.`;
+  } else if (lower.includes('coin') || lower.includes('reward')) {
+    response = `🪙 You have ${state.coins.toLocaleString('en-IN')} coins. That's worth ₹${(state.coins/1000).toFixed(2)} in cashback. Current streak: ${state.streak} days.`;
+  } else if (lower.includes('streak')) {
+    response = `🔥 Your current streak is ${state.streak} days! Keep reviewing weekly to maintain it and earn bonus coins.`;
+  } else {
+    response = `🤖 I heard "${cmd}". Try: "Show my spending", "Savings update", "List subscriptions", "Budget status", or "Coin balance".`;
+  }
+  addCoins(5, 'Voice command used');
+  const el = document.getElementById('voice-response');
+  el.textContent = response;
+  el.style.display = 'block';
+  document.getElementById('ai-nudge-text').textContent = response;
+}
+
+// ====== MODAL HELPERS ======
+function closeModal(id, e) { if(e.target===e.currentTarget) document.getElementById(id).style.display='none'; }
+
+// ====== TOAST ======
+function toast(msg, duration=3500) {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transition='opacity 0.4s'; setTimeout(()=>t.remove(),400); }, duration);
+}
+
+// ====== CHARTS ======
+let spendingChart, budgetChart;
+function initCharts() {
+  const ctx1 = document.getElementById('spending-chart');
+  const ctx2 = document.getElementById('budget-chart');
+  if (!ctx1 || !ctx2) return;
+  const catTotals = {};
+  state.transactions.forEach(t => catTotals[t.cat] = (catTotals[t.cat]||0) + t.amount);
+  const labels = Object.keys(catTotals);
+  const data = Object.values(catTotals);
+  const colors = ['#8BAF7C','#2B4B2E','#D4832A','#C1555A','#6B9E8D','#B5CC8E','#4A7C59','#E8C275'];
+  spendingChart = new Chart(ctx1, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: '#fff' }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position:'right', labels: { font:{family:'DM Sans',size:11}, boxWidth:12, padding:12 } } },
+      cutout: '65%'
+    }
+  });
+  updateBudgetChart();
+}
+
+function updateBudgetChart() {
+  const ctx2 = document.getElementById('budget-chart');
+  if (!ctx2) return;
+  if (budgetChart) budgetChart.destroy();
+  budgetChart = new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: state.budgets.map(b=>b.cat),
+      datasets: [
+        { label:'Budget', data: state.budgets.map(b=>b.budget), backgroundColor:'rgba(139,175,124,0.3)', borderColor:'#8BAF7C', borderWidth:1.5, borderRadius:6 },
+        { label:'Spent', data: state.budgets.map(b=>b.spent), backgroundColor:'#2B4B2E', borderRadius:6 }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{ font:{family:'DM Sans',size:11}, boxWidth:10, padding:12 } } },
+      scales:{ x:{grid:{display:false},ticks:{font:{family:'DM Sans',size:10}}}, y:{grid:{color:'rgba(0,0,0,0.05)'},ticks:{font:{family:'DM Sans',size:10}}} }
+    }
+  });
+}
+
+// ====== INIT ======
+document.getElementById('new-tx-date') && (document.getElementById('new-tx-date').value = new Date().toISOString().slice(0,10));
+// Auto-load with demo user on page load for quick preview
+window.addEventListener('DOMContentLoaded', () => {
+  // Pre-fill demo credentials
+  const pi = document.getElementById('login-phone');
+  const pp = document.getElementById('login-password');
+  if (pi) pi.value = '9999999999';
+  if (pp) pp.value = 'demo123';
+});
+</script>
+</body>
+</html>
